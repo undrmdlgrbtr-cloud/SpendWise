@@ -166,21 +166,19 @@ export default function Home() {
     return () => data.subscription.unsubscribe();
   }, [supabase]);
 
-  const fetchRemoteTransactions = useCallback(async (activeSession: Session) => {
-    const response = await fetch("/api/transactions", {
-      headers: { Authorization: `Bearer ${activeSession.access_token}` },
-    });
-    const result = (await response.json()) as {
-      transactions?: Transaction[];
-      error?: string;
-    };
-    if (!response.ok) throw new Error(result.error ?? "Гүйлгээ татаж чадсангүй.");
-    setRemoteEntries(result.transactions ?? []);
-  }, []);
+  const fetchRemoteTransactions = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("id, title, category, amount, type, date")
+      .order("date", { ascending: false });
+    if (error) throw error;
+    setRemoteEntries(data ?? []);
+  }, [supabase]);
 
   useEffect(() => {
     if (!session) return;
-    fetchRemoteTransactions(session).catch((error: unknown) => {
+    fetchRemoteTransactions().catch((error: unknown) => {
       setNotice(error instanceof Error ? error.message : "Гүйлгээ татаж чадсангүй.");
     });
   }, [session, fetchRemoteTransactions]);
@@ -240,22 +238,20 @@ export default function Home() {
     setBusy(true);
     try {
       if (session) {
-        const response = await fetch("/api/transactions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({ title, category, amount: parsedAmount, type, date }),
-        });
-        const result = (await response.json()) as {
-          transaction?: Transaction;
-          error?: string;
-        };
-        if (!response.ok || !result.transaction) {
-          throw new Error(result.error ?? "Гүйлгээ хадгалж чадсангүй.");
-        }
-        setRemoteEntries((current) => [result.transaction!, ...current]);
+        if (!supabase) throw new Error("Supabase тохиргоо олдсонгүй.");
+        const { data, error } = await supabase
+          .from("transactions")
+          .insert({
+            title: title.trim(),
+            category: type === "income" ? "Орлого" : category,
+            amount: parsedAmount,
+            type,
+            date,
+          })
+          .select("id, title, category, amount, type, date")
+          .single();
+        if (error) throw error;
+        setRemoteEntries((current) => [data, ...current]);
       } else {
         const newTransaction: Transaction = {
           id: crypto.randomUUID(),
@@ -281,12 +277,12 @@ export default function Home() {
   async function removeTransaction(id: string) {
     if (session) {
       try {
-        const response = await fetch(`/api/transactions?id=${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        const result = (await response.json()) as { error?: string };
-        if (!response.ok) throw new Error(result.error ?? "Гүйлгээ устгаж чадсангүй.");
+        if (!supabase) throw new Error("Supabase тохиргоо олдсонгүй.");
+        const { error } = await supabase
+          .from("transactions")
+          .delete()
+          .eq("id", id);
+        if (error) throw error;
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "Гүйлгээ устгаж чадсангүй.");
         return;

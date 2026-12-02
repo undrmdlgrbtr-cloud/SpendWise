@@ -17,15 +17,21 @@ npm install
 npm run dev
 ```
 
-`.env.example` файлыг `.env.local` болгон хуулж, Supabase холбох бол URL болон anon key-гээ оруулна. Хувьсагчдыг `NEXT_PUBLIC_` хувилбараар frontend, серверийн хувилбараар API ашиглана. Дараа нь `supabase/migrations/001_initial_schema.sql`-ийг Supabase SQL Editor дээр ажиллуулна.
+`.env.example` файлыг `.env.local` болгон хуулж, Supabase холбох бол URL болон anon key-гээ оруулна. Дараа нь `supabase/migrations/001_initial_schema.sql`-ийг Supabase SQL Editor дээр ажиллуулна.
 
-Supabase тохируулаагүй үед demo гүйлгээнүүд болон шинээр оруулсан мэдээлэл тухайн browser-ийн `localStorage`-д хадгалагдана. Supabase тохируулсан үед хэрэглэгч бүртгэл үүсгэж/нэвтэрсний дараа гүйлгээний API ажиллана.
+Supabase тохируулаагүй үед demo гүйлгээнүүд болон шинээр оруулсан мэдээлэл тухайн browser-ийн `localStorage`-д хадгалагдана. Supabase тохируулсан үед browser client нь Supabase-тай шууд холбогдоно; хүснэгтийн Row Level Security хэрэглэгчдийн мэдээллийг тусгаарлана.
+
+## GitHub Pages deploy
+
+`main` руу push хийхэд GitHub Actions static export үүсгэж Pages-д байршуулна. Repository-ийн Actions secrets-д `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` нэмснээр Pages хувилбар Supabase ашиглана; secrets байхгүй бол localStorage demo горим ажиллана. Supabase Auth тохируулж байгаа бол Site URL болон redirect URL-д `https://undrmdlgrbtr-cloud.github.io/SpendWise/`-г нэмнэ.
 
 ## Технологи
 
 - Frontend: React, Next.js App Router, TypeScript
-- Backend: Next.js Route Handler (`/api/transactions`)
-- Өгөгдөл ба auth: Supabase, PostgreSQL Row Level Security
+- Hosting: GitHub Pages (Next.js static export)
+- Өгөгдөл ба auth: Supabase browser client, PostgreSQL Row Level Security
+
+GitHub Pages нь Node.js API ажиллуулахгүй. Node.js API шаардлагатай бол backend-ийг Vercel/Render зэрэг серверт тусад нь deploy хийх хэрэгтэй.
 
 ## Demo v1-д хамаарахгүй
 
